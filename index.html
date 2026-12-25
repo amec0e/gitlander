@@ -150,6 +150,8 @@
     <symbol id="i-rad" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.8"/><path d="M8.4 12H3a9 9 0 0 1 4.5-7.8l2.7 4.7A3.6 3.6 0 0 0 8.4 12zM15.6 12H21a9 9 0 0 0-4.5-7.8l-2.7 4.7a3.6 3.6 0 0 1 1.8 3.1zM10.2 15.1l-2.7 4.7a9 9 0 0 0 9 0l-2.7-4.7a3.6 3.6 0 0 1-3.6 0z"/></symbol>
     <symbol id="i-breach" viewBox="0 0 24 24"><path d="M12 2.5l8.2 4.7v9.6L12 21.5l-8.2-4.7V7.2z"/><path d="M8.5 9.5h3v3h4v3M8.5 9.5v5"/><circle cx="15.5" cy="8.8" r="1"/></symbol>
     <symbol id="i-note" viewBox="0 0 24 24"><path d="M19 11V3.500H4.500v17H11M8 8h7.500M8 12h4M13.500 20.500l.7-3 5.300-5.300 2.300 2.300-5.300 5.300z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2.800 19.500v-15h6.400l2.300 2.800h9.700v12.200zM2.800 11h18.400"/></symbol>
+    <symbol id="i-sd" viewBox="0 0 24 24"><path d="M9 2.500h9.500v19h-13V7z"/><path d="M10.500 2.800v3.700M13 2.800v3.700M15.500 2.800v3.700M9 14.500l3 3 3-3M12 10.500v7"/></symbol>
   </svg>
 
   <canvas id="holo" aria-hidden="true"></canvas>
@@ -180,7 +182,7 @@
       <span class="sr" id="found" role="status"></span>
     </form>
 
-    <!-- To add an app, copy any card (from <a to </a>) and change its link, icon, name and description. Use the full https://amec0e.github.io/<repo>/ link (capitals matter). The counts update themselves. -->
+    <!-- To add an app, copy any card (from <a to </a>) and change its link, icon, name and description. Use the full https://amec0e.github.io/<repo>/ link (capitals matter), or a github.com repo link. The counts update themselves. -->
     <div class="wing left">
       <div class="section section-helpers">
         <div class="section-header">
@@ -217,7 +219,7 @@
         <div class="section-header">
           <h2 class="section-label">Tools</h2>
           <div class="section-line"></div>
-          <span class="section-count">3</span>
+          <span class="section-count">5</span>
         </div>
         <div class="card-grid">
 
@@ -244,6 +246,24 @@
             <div class="card-body">
               <div class="card-name">Notepad</div>
               <div class="card-desc">Quick scratch notes in the browser</div>
+            </div>
+            <span class="card-arrow">›</span>
+          </a>
+
+          <a class="card" href="https://github.com/amec0e/pi-manager">
+            <div class="card-icon"><svg aria-hidden="true"><use href="#i-folder"/></svg></div>
+            <div class="card-body">
+              <div class="card-name">Pi Manager</div>
+              <div class="card-desc">Browse and manage files on the Pi</div>
+            </div>
+            <span class="card-arrow">›</span>
+          </a>
+
+          <a class="card" href="https://github.com/amec0e/SDImager">
+            <div class="card-icon"><svg aria-hidden="true"><use href="#i-sd"/></svg></div>
+            <div class="card-body">
+              <div class="card-name">SDImager</div>
+              <div class="card-desc">Back up and restore Pi SD cards</div>
             </div>
             <span class="card-arrow">›</span>
           </a>
@@ -740,7 +760,7 @@
       // Phone: show the app's details, then open it. An app that is down waits to be asked.
       function swingOut(card) {
         swingIn(); aimAt(card); main.classList.add('picking'); panel.card = card;
-        put('r-name', text(card, 'name')); put('r-desc', text(card, 'desc')); put('r-path', card.getAttribute('href').replace(/^https?:\/\/[^/]+/, ''));
+        put('r-name', text(card, 'name')); put('r-desc', text(card, 'desc')); put('r-path', card.getAttribute('href').replace(/^https:\/\/amec0e\.github\.io/, '').replace(/^https?:\/\//, '').replace(/\/$/, '').replace(/^github\.com\/[^/]+\/(.+)$/, '$1 repo'));
         put('r-ms', card.state === 'up' ? card.ms + ' ms' : card.state === 'down' ? 'No reply' : 'Checking'); put('r-rank', rank(card));
         put('r-label', card.state === 'down' ? 'Open anyway' : 'Opening');
         var b = card.node.icon.getBoundingClientRect(), tall = panel.offsetHeight, above = b.bottom + 24 + tall > innerHeight;
