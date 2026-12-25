@@ -6,408 +6,249 @@
   <title>Gitlander</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@300;400;500;600&display=swap" rel="stylesheet">
   <style>
-
+    /* ── COLOURS ── */
     :root {
-      --bg-deep:      #0d0f11;
-      --bg-panel:     #131619;
-      --bg-card:      #0f1214;
-      --bg-header:    #171b1f;
-      --border:       #252b33;
-      --border-light: #2e3640;
-      --text-main:    #cdd3db;
-      --text-dim:     #5a6472;
-      --text-label:   #8993a0;
-      --accent-cyan:  #3ecfcf;
-      --accent-orange:#f0843a;
-      --diff-add:     #2ea86e;
-      --diff-del:     #d95f5f;
-      --diff-mod:     #c9b23a;
-      --nav-active:   #1e2630;
+      color-scheme: dark;
+      --ground: #01070c; --glow: #06273a;
+      --line: #6fd3f5; --core: #c9f3ff; --ring: #1ba7ee; --ink: #e6f8ff; --dim: #8fbdce; --bad: #ff9466;
     }
 
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html, body {
-      min-height: 100%;
-      background: var(--bg-deep);
-      color: var(--text-main);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 13px;
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+    html { background: var(--ground); }
+    body {
+      min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; overflow-x: clip;
+      color: var(--ink);
+      font: 400 15px/1.35 'Saira Semi Condensed', Bahnschrift, 'DIN Alternate', 'Roboto Condensed', 'Arial Narrow', sans-serif;
+      font-variant-numeric: tabular-nums;
     }
-
-    /* subtle scanline texture */
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background-image: repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 2px,
-        rgba(255,255,255,0.012) 2px,
-        rgba(255,255,255,0.012) 4px
-      );
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: var(--bg-panel); }
-    ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+    button, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 1px solid var(--core); outline-offset: 3px; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    #holo { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; background: radial-gradient(ellipse 60% 62% at 50% 48%, var(--glow), transparent); }
 
     /* ── HEADER ── */
-    header {
-      position: sticky; top: 0; z-index: 10;
-      background: var(--bg-header);
-      border-bottom: 1px solid var(--border);
-      padding: 0 24px;
-      height: 52px;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
+    header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 14px; padding: 4px clamp(16px, 2.4vw, 36px); }
+    header::before { content: ''; position: absolute; inset: 0 0 -14px; z-index: -1; background: linear-gradient(var(--ground) 60%, transparent); }
+    .logo { flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); text-decoration: none; }
+    .logo:hover h1 { color: var(--core); text-shadow: 0 0 12px var(--ring); }
+    .header-sub { font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+    .logo h1 { font-size: 21px; font-weight: 500; line-height: 1; white-space: nowrap; }
+    .logo-icon { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; line-height: 1; color: var(--core); border: 1px solid var(--core); box-shadow: 0 0 9px var(--ring), inset 0 0 7px color-mix(in srgb, var(--ring) 60%, transparent); }
+    .header-right { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--dim); white-space: nowrap; }
+    .header-right span { overflow: hidden; text-overflow: ellipsis; }
+    .header-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--core); box-shadow: 0 0 8px var(--ring); }
+    .header-dot.checking { background: var(--dim); box-shadow: none; animation: blink 1s infinite; }
+    .header-dot.partial, .header-dot.offline { background: transparent; box-shadow: inset 0 0 0 1.5px var(--bad); animation: blink 1.2s infinite; }
+    @keyframes blink { 50% { opacity: .3; } }
 
-    .logo {
-      font-family: 'JetBrains Mono', monospace;
-      font-weight: 700;
-      font-size: 15px;
-      letter-spacing: 2.5px;
-      text-transform: uppercase;
-      color: #fff;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-    }
-    .logo-icon {
-      width: 28px; height: 28px;
-      background: var(--accent-cyan);
-      border-radius: 5px;
-      display: grid; place-items: center;
-      font-size: 15px; color: #0d0f11; font-weight: 800;
-    }
+    /* ── THE ASSISTANT: words in the middle of the dial ── */
+    main { position: relative; z-index: 1; flex: 1; width: 100%; overflow-x: clip; }
+    .core { display: grid; place-content: center; justify-items: center; text-align: center; }
+    .core > * { max-width: 100%; }
+    #a-time, #a-date { white-space: nowrap; }
+    #a-time { font-size: 3.1em; font-weight: 300; line-height: 1; }
+    #a-say { display: block; min-height: 2.3em; font-size: 1.45em; font-weight: 400; line-height: 1.15; text-wrap: balance; }
+    #a-info { display: block; min-height: 2.7em; color: var(--dim); text-wrap: balance; }
+    #a-date { color: var(--dim); margin-bottom: .5em; }
+    #a-name { font-size: .8em; font-weight: 500; letter-spacing: .42em; margin-right: -.42em; text-transform: uppercase; color: var(--line); text-shadow: 0 0 10px var(--ring); margin-bottom: .35em; }
+    .find input { width: 100%; height: 44px; font-size: 16px; text-align: center; background: color-mix(in srgb, var(--ground) 70%, transparent); border: 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); border-radius: 0; }
+    .find input:focus { outline: 0; border-color: var(--core); box-shadow: 0 8px 14px -10px var(--ring); }
+    .find input::placeholder { color: var(--dim); opacity: 1; }
 
-    .header-sub {
-      font-size: 10px;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      color: var(--text-dim);
-      font-family: 'Syne', sans-serif;
-      font-weight: 400;
-    }
+    /* ── APPS: a thin ring of light with a dark centre. The script draws the ring on a canvas ── */
+    .section-header { display: flex; align-items: baseline; gap: 10px; }
+    .section-label { font-size: 17px; font-weight: 500; color: var(--line); }
+    .section-line { width: 54px; height: 1px; align-self: center; background: linear-gradient(90deg, var(--line), transparent); opacity: .6; }
+    .section-count { color: var(--dim); font-size: 14px; }
+    .card { position: relative; display: flex; align-items: center; gap: 14px; color: var(--ink); text-decoration: none; transition: opacity .25s; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: default; }
+    .card:focus-visible { outline: 0; }
+    .card-icon { position: relative; flex: none; width: var(--n); height: var(--n); border-radius: 50%; display: grid; place-items: center; font-size: calc(var(--n) * .3); font-weight: 500; line-height: 1; color: var(--dim); border: 1px solid color-mix(in srgb, var(--line) 50%, transparent); transition: color .4s; }
+    .drawn .card-icon { border: 0; }
+    .card-icon canvas { position: absolute; left: -30%; top: -30%; width: 160%; height: 160%; pointer-events: none; }
+    .card-icon > svg { position: relative; width: 44%; height: 44%; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+    .card-icon > b { position: relative; font-weight: 500; }
+    .card.up .card-icon { color: var(--core); }
+    .card-name { font-size: 17px; font-weight: 500; line-height: 1.2; }
+    .card-desc { font-size: 14px; line-height: 1.25; color: var(--dim); }
+    .card-arrow { font-size: 13px; color: var(--dim); white-space: nowrap; }
+    .waiting .card-arrow { visibility: hidden; }
+    .card.down .card-arrow { color: var(--bad); }
+    .card.down .card-name { color: var(--dim); }
+    .card.hot .card-name { color: var(--core); text-shadow: 0 0 12px var(--ring); }
+    .card.hot .card-icon > svg { animation: sketch .6s ease-out; }
+    @keyframes sketch { from { stroke-dasharray: 60; stroke-dashoffset: 60; } to { stroke-dasharray: 60; stroke-dashoffset: 0; } }
+    .picking .card:not(.hot) { opacity: .28; }
+    .card.miss { opacity: .15; }
+    /* On a phone, apps slide along the curve as the page scrolls. The script works out the steps of "ride". */
+    .native .card, .native .section-header { animation: ride linear both; animation-timeline: scroll(root); animation-range: var(--from) var(--to); }
+    .native .core { animation: away linear both; animation-timeline: scroll(root); animation-range: var(--from) var(--to); }
+    @keyframes away { to { opacity: 0; } }
+    .card.down .card-icon canvas:first-child { animation: blink 1.6s infinite; }
+    .card-body, .section-header > *, .card-arrow { animation: reveal .5s calc(.35s + var(--i, 0) * .05s) backwards; }
+    @keyframes reveal { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -20px 0 0); } }
 
-    .header-right {
-      margin-left: auto;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 10px;
-      color: var(--text-dim);
-    }
-    .header-dot {
-      width: 6px; height: 6px; border-radius: 50%;
-      background: var(--diff-add);
-      box-shadow: 0 0 6px var(--diff-add);
-      animation: pulse 2.5s ease-in-out infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.4; }
-    }
+    /* ── LAUNCH: the light closes in and the page goes dark ── */
+    .iris { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; background: var(--ground); }
+    .iris.go { opacity: 1; transition: opacity .3s .22s; }
 
-    /* ── MAIN LAYOUT ── */
-    main {
-      position: relative; z-index: 1;
-      max-width: 860px;
-      margin: 0 auto;
-      padding: 48px 24px 80px;
-    }
+    /* ── READOUT that swings out of an app on a phone ── */
+    .readout { position: fixed; left: 16px; right: 16px; z-index: 20; padding: 14px 16px 16px; visibility: hidden; opacity: 0; transform: perspective(700px) rotateX(-80deg); transform-origin: var(--nx, 80px) 0;
+      background: color-mix(in srgb, var(--ground) 90%, var(--ring)); border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); border-top-color: var(--core); box-shadow: 0 0 34px color-mix(in srgb, var(--ring) 28%, transparent); }
+    .readout.above { transform: perspective(700px) rotateX(80deg); transform-origin: var(--nx, 80px) 100%; border-top-color: color-mix(in srgb, var(--line) 45%, transparent); border-bottom-color: var(--core); }
+    .readout.on { visibility: visible; opacity: 1; transform: none; transition: transform .38s cubic-bezier(.2, 1.3, .4, 1), opacity .15s; }
+    .readout::before { content: ''; position: absolute; left: calc(var(--nx, 80px) - 16px); bottom: 100%; width: 1px; height: 16px; background: var(--core); box-shadow: 0 0 6px var(--ring); }
+    .readout.above::before { bottom: auto; top: 100%; }
+    .readout h3 { font-size: 24px; font-weight: 500; line-height: 1.15; }
+    .readout p { color: var(--dim); }
+    .readout dl { display: grid; grid-template-columns: auto auto auto; justify-content: space-between; gap: 0 12px; margin: 12px 0; }
+    .readout dt { grid-row: 1; font-size: 13px; color: var(--dim); } .readout dd { grid-row: 2; font-size: 17px; }
+    .readout div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .readout button { position: relative; min-height: 46px; background: none; border: 1px solid color-mix(in srgb, var(--line) 50%, transparent); overflow: hidden; }
+    .readout #r-open::before { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--ring) 45%, transparent); transform: scaleX(0); transform-origin: 0 0; }
+    .readout.timed #r-open::before { transform: none; transition: transform 1.4s linear; }
+    .readout button span { position: relative; }
 
-    /* ── HERO ── */
-    .hero {
-      margin-bottom: 52px;
-      animation: fadeUp 0.4s ease both;
-    }
-    .hero-eyebrow {
-      font-size: 10px;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      color: var(--accent-cyan);
-      margin-bottom: 10px;
-      font-weight: 700;
-    }
-    .hero-title {
-      font-family: 'JetBrains Mono', monospace;
-      font-weight: 700;
-      font-size: clamp(28px, 5vw, 44px);
-      line-height: 1.1;
-      letter-spacing: 3px;
-      text-transform: uppercase;
-      color: #fff;
-      margin-bottom: 12px;
-    }
-    .hero-title span { color: var(--accent-cyan); }
-    .hero-desc {
-      font-size: 12px;
-      color: var(--text-dim);
-      line-height: 1.8;
-      max-width: 460px;
-    }
+    footer { position: relative; z-index: 1; padding: 4px clamp(16px, 2.4vw, 36px) 10px; display: flex; justify-content: space-between; gap: 16px; font-size: 13px; color: var(--dim); }
 
-    /* ── SECTION ── */
-    .section {
-      margin-bottom: 44px;
-      animation: fadeUp 0.4s ease both;
+    /* ── WIDE SCREENS: two wings, which the script bends around the dial ── */
+    @media (min-width: 1180px) {
+      main { --n: clamp(40px, 6vh, 58px); display: grid; grid-template-columns: 1fr 1fr; gap: 0; min-height: 572px; padding: 0 clamp(16px, 2vw, 30px); }
+      .core { position: absolute; left: 50%; top: 50%; width: calc(var(--r, 280px) * 1.0); font-size: clamp(13px, calc(var(--r, 280px) * .057), 19px); transform: translate(-50%, -50%); }
+      .find { position: absolute; left: 50%; bottom: 0; width: 250px; transform: translateX(-50%); }
+      .wing { display: flex; flex-direction: column; justify-content: center; gap: clamp(4px, 1.5vh, 16px); padding: 4px 0; }
+      .card-grid { display: flex; flex-direction: column; gap: clamp(3px, .95vh, 12px); }
+      .section { display: flex; flex-direction: column; gap: clamp(2px, .5vh, 6px); }
+      .left .card, .left .section-header { flex-direction: row-reverse; text-align: right; }
+      .left .section-line { transform: scaleX(-1); }
+      .card { width: max-content; max-width: 100%; } .left .card { align-self: flex-end; }
+      .card-arrow { display: none; }
+      .card.down .card-desc { font-size: 0; } .card.down .card-desc::after { content: 'No reply'; font-size: 14px; color: var(--bad); }
+      .card-name, .card-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .readout { display: none; }
     }
-    .section:nth-child(2) { animation-delay: 0.06s; }
-    .section:nth-child(3) { animation-delay: 0.12s; }
-    .section:nth-child(4) { animation-delay: 0.18s; }
-
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(14px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    .section-header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .section-label {
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 2.5px;
-      text-transform: uppercase;
-      color: var(--text-dim);
-    }
-    .section-line {
-      flex: 1;
-      height: 1px;
-      background: var(--border);
-    }
-    .section-count {
-      font-size: 10px;
-      color: var(--text-dim);
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1px 8px;
-    }
-
-    /* ── CARD GRID ── */
-    .card-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 10px;
-    }
-
-    /* ── CARD ── */
-    .card {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 14px 16px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      text-decoration: none;
-      color: var(--text-main);
-      transition: border-color 0.15s, background 0.15s, transform 0.12s;
-      position: relative;
-      overflow: hidden;
-    }
-    .card::before {
-      content: '';
-      position: absolute;
-      left: 0; top: 0; bottom: 0;
-      width: 2px;
-      background: var(--card-accent, var(--accent-cyan));
-      opacity: 0;
-      transition: opacity 0.15s;
-    }
-    .card:hover {
-      border-color: var(--border-light);
-      background: var(--nav-active);
-      transform: translateX(2px);
-    }
-    .card:hover::before { opacity: 1; }
-    .card:active { transform: translateX(1px) scale(0.99); }
-
-    .card-icon {
-      width: 36px; height: 36px;
-      border-radius: 6px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      display: grid; place-items: center;
-      font-size: 16px;
-      flex-shrink: 0;
-      transition: border-color 0.15s, background 0.15s;
-    }
-    .card:hover .card-icon {
-      background: rgba(62,207,207,0.07);
-      border-color: var(--border-light);
-    }
-
-    .card-body { flex: 1; min-width: 0; }
-    .card-name {
-      font-size: 13px;
-      font-weight: 700;
-      color: #e8ecf0;
-      margin-bottom: 3px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .card-desc {
-      font-size: 10px;
-      color: var(--text-dim);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .card-arrow {
-      color: var(--text-dim);
-      font-size: 14px;
-      flex-shrink: 0;
-      transition: color 0.15s, transform 0.15s;
-    }
-    .card:hover .card-arrow {
-      color: var(--accent-cyan);
-      transform: translateX(3px);
-    }
-
-    /* Per-section accent colours */
-    .section-helpers .card { --card-accent: var(--accent-cyan); }
-    .section-games   .card { --card-accent: var(--diff-mod); }
-    .section-tools   .card { --card-accent: var(--diff-add); }
-
-    .section-helpers .section-label { color: var(--accent-cyan); }
-    .section-games   .section-label { color: var(--diff-mod); }
-    .section-tools   .section-label { color: var(--diff-add); }
-
-    /* ── FOOTER ── */
-    footer {
-      position: relative; z-index: 1;
-      border-top: 1px solid var(--border);
-      padding: 16px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 10px;
-      color: var(--text-dim);
-    }
-    footer a {
-      color: var(--text-dim);
-      text-decoration: none;
-    }
-    footer a:hover { color: var(--accent-cyan); }
-
-    /* ── MOBILE ── */
-    @media (max-width: 600px) {
-      main { padding: 32px 16px 60px; }
-      header { padding: 0 16px; }
-      .hero { margin-bottom: 36px; }
-      .card-grid { grid-template-columns: 1fr; }
+    /* ── PHONES AND TABLETS: apps hang on a curved rail, which the dial turns into as you scroll ── */
+    @media (max-width: 1179.9px) {
+      main { --n: 58px; padding: 0 16px 60px; }
+      .core { height: min(96vw, 440px); font-size: 15px; } .core > * { max-width: min(48vw, 230px); } #a-time { font-size: 2.7em; } #a-say { font-size: 1.3em; }
+      .find { max-width: 420px; margin: 4px auto 26px; }
+      .section { margin-bottom: 26px; } .section-header { padding-left: 116px; margin-bottom: 4px; }
+      .card { max-width: 560px; min-height: 74px; padding-left: 43px; }
+      .card-body { flex: 1; } .card-name { padding-right: 52px; } .card-arrow { position: absolute; right: 0; top: 50%; margin-top: -19px; }
+      .card.miss, .section:not(:has(.card:not(.miss))) { display: none; }
+      header { gap: 10px; }
       .header-sub { display: none; }
     }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
 </head>
 <body>
 
+  <!-- ICONS: a card can use one of these, or plain text or an emoji -->
+  <svg class="sr" aria-hidden="true">
+    <symbol id="i-rad" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.8"/><path d="M8.4 12H3a9 9 0 0 1 4.5-7.8l2.7 4.7A3.6 3.6 0 0 0 8.4 12zM15.6 12H21a9 9 0 0 0-4.5-7.8l-2.7 4.7a3.6 3.6 0 0 1 1.8 3.1zM10.2 15.1l-2.7 4.7a9 9 0 0 0 9 0l-2.7-4.7a3.6 3.6 0 0 1-3.6 0z"/></symbol>
+    <symbol id="i-breach" viewBox="0 0 24 24"><path d="M12 2.5l8.2 4.7v9.6L12 21.5l-8.2-4.7V7.2z"/><path d="M8.5 9.5h3v3h4v3M8.5 9.5v5"/><circle cx="15.5" cy="8.8" r="1"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M19 11V3.500H4.500v17H11M8 8h7.500M8 12h4M13.500 20.500l.7-3 5.300-5.300 2.300 2.300-5.300 5.300z"/></symbol>
+  </svg>
+
+  <canvas id="holo" aria-hidden="true"></canvas>
+
   <!-- HEADER -->
   <header>
-    <a class="logo" href="https://github.com/amec0e" target="_blank" rel="noopener">
-      <div class="logo-icon">A</div>
-      Amec0e
-    </a>
+    <a class="logo" href="https://github.com/amec0e" target="_blank" rel="noopener"><div class="logo-icon">A</div><h1>Amec0e</h1></a>
     <span class="header-sub">GitHub Pages</span>
     <div class="header-right">
-      <div class="header-dot"></div>
-      online
+      <div class="header-dot checking" id="status-dot"></div>
+      <span id="status-text" role="status">checking</span>
     </div>
   </header>
 
   <!-- MAIN -->
   <main>
 
-    <!-- HERO -->
-    <div class="hero">
-      <div class="hero-eyebrow">Github Hosted Pages</div>
-      <h1 class="hero-title"><span>GITLANDER</span></h1>
-      <p class="hero-desc">One central location, easy to bookmark</p>
+    <div class="core" id="core" aria-hidden="true">
+      <span id="a-name">Gitlander</span>
+      <span id="a-time"></span>
+      <span id="a-date"></span>
+      <span id="a-say"></span>
+      <span id="a-info"></span>
+    </div>
+    <form class="find" id="find">
+      <label class="sr" for="query">Find an app</label>
+      <input id="query" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type to find an app">
+      <span class="sr" id="found" role="status"></span>
+    </form>
+
+    <!-- To add an app, copy any card (from <a to </a>) and change its link, icon, name and description. Use the full https://amec0e.github.io/<repo>/ link (capitals matter). The counts update themselves. -->
+    <div class="wing left">
+      <div class="section section-helpers">
+        <div class="section-header">
+          <h2 class="section-label">Helpers</h2>
+          <div class="section-line"></div>
+          <span class="section-count">2</span>
+        </div>
+        <div class="card-grid">
+
+          <a class="card" href="https://amec0e.github.io/fallout-terminal-solver/">
+            <div class="card-icon"><svg aria-hidden="true"><use href="#i-rad"/></svg></div>
+            <div class="card-body">
+              <div class="card-name">Fallout Terminal Solver</div>
+              <div class="card-desc">Crack terminal passwords fast</div>
+            </div>
+            <span class="card-arrow">›</span>
+          </a>
+
+          <a class="card" href="https://amec0e.github.io/breachprotocol-solver/">
+            <div class="card-icon"><svg aria-hidden="true"><use href="#i-breach"/></svg></div>
+            <div class="card-body">
+              <div class="card-name">Cyberpunk Breach Solver</div>
+              <div class="card-desc">Solve breach protocol sequences</div>
+            </div>
+            <span class="card-arrow">›</span>
+          </a>
+
+        </div>
+      </div>
     </div>
 
-    <!-- HELPERS -->
-    <div class="section section-helpers">
-      <div class="section-header">
-        <span class="section-label">Helpers</span>
-        <div class="section-line"></div>
-        <span class="section-count">2</span>
-      </div>
-      <div class="card-grid">
+    <div class="wing right">
+      <div class="section section-tools">
+        <div class="section-header">
+          <h2 class="section-label">Tools</h2>
+          <div class="section-line"></div>
+          <span class="section-count">3</span>
+        </div>
+        <div class="card-grid">
 
-        <a class="card" href="https://amec0e.github.io/fallout-terminal-solver/">
-          <div class="card-icon">☢</div>
-          <div class="card-body">
-            <div class="card-name">Fallout Terminal Solver</div>
-            <div class="card-desc">Crack terminal passwords fast</div>
-          </div>
-          <span class="card-arrow">›</span>
-        </a>
+          <a class="card" href="https://amec0e.github.io/Diffpad/">
+            <div class="card-icon">Δ</div>
+            <div class="card-body">
+              <div class="card-name">DiffPad</div>
+              <div class="card-desc">Compare text files and jump to diffs</div>
+            </div>
+            <span class="card-arrow">›</span>
+          </a>
 
-        <a class="card" href="https://amec0e.github.io/breachprotocol-solver/">
-          <div class="card-icon">⬡</div>
-          <div class="card-body">
-            <div class="card-name">Cyberpunk Breach Solver</div>
-            <div class="card-desc">Solve breach protocol sequences</div>
-          </div>
-          <span class="card-arrow">›</span>
-        </a>
+          <a class="card" href="https://amec0e.github.io/MFView/">
+            <div class="card-icon">MF</div>
+            <div class="card-body">
+              <div class="card-name">MFView</div>
+              <div class="card-desc">MIFARE dump viewer</div>
+            </div>
+            <span class="card-arrow">›</span>
+          </a>
 
+          <a class="card" href="https://amec0e.github.io/notepad/">
+            <div class="card-icon"><svg aria-hidden="true"><use href="#i-note"/></svg></div>
+            <div class="card-body">
+              <div class="card-name">Notepad</div>
+              <div class="card-desc">Quick scratch notes in the browser</div>
+            </div>
+            <span class="card-arrow">›</span>
+          </a>
 
-      </div>
-    </div>
-
-    <!-- TOOLS -->
-    <div class="section section-tools">
-      <div class="section-header">
-        <span class="section-label">Tools</span>
-        <div class="section-line"></div>
-        <span class="section-count">3</span>
-      </div>
-      <div class="card-grid">
-
-        <a class="card" href="https://amec0e.github.io/Diffpad/">
-          <div class="card-icon">Δ</div>
-          <div class="card-body">
-            <div class="card-name">DiffPad</div>
-            <div class="card-desc">Compare text files and jump to diffs</div>
-          </div>
-          <span class="card-arrow">›</span>
-        </a>
-
-        <a class="card" href="https://amec0e.github.io/MFView/">
-          <div class="card-icon">MF</div>
-          <div class="card-body">
-            <div class="card-name">MFView</div>
-            <div class="card-desc">MIFARE dump viewer</div>
-          </div>
-          <span class="card-arrow">›</span>
-        </a>
-
-        <a class="card" href="https://amec0e.github.io/notepad/">
-          <div class="card-icon">✎</div>
-          <div class="card-body">
-            <div class="card-name">Notepad</div>
-            <div class="card-desc">Quick scratch notes in the browser</div>
-          </div>
-          <span class="card-arrow">›</span>
-        </a>
-
+        </div>
       </div>
     </div>
 
@@ -415,9 +256,558 @@
 
   <!-- FOOTER -->
   <footer>
-    <span>GITLANDER</span>
-    <span>5 apps</span>
+    <span>Gitlander, one central location, easy to bookmark</span>
+    <span id="total"></span>
   </footer>
+
+  <!-- Swings out of an app when it is tapped on a phone -->
+  <div class="readout" id="readout" role="group" aria-label="App details">
+    <h3 id="r-name"></h3>
+    <p id="r-desc"></p>
+    <dl><dt>Address</dt><dd id="r-path"></dd><dt>Response</dt><dd id="r-ms"></dd><dt>Speed</dt><dd id="r-rank"></dd></dl>
+    <div><button type="button" id="r-cancel"><span>Cancel</span></button><button type="button" id="r-open"><span id="r-label">Opening</span></button></div>
+  </div>
+  <div class="iris" id="iris"></div>
+
+  <!-- APP STATUS: checks every card's link on GitHub Pages. New cards are picked up automatically. -->
+  <script>
+    var hub = { cards: Array.from(document.querySelectorAll('a.card')), checking: false, checkedAt: 0, offline: false, onresult: null };
+
+    (function () {
+      var CHECK_EVERY = 60000;  // ms between checks while the page is visible
+      var TIMEOUT     = 8000;   // ms before a request counts as failed
+      var AT_ONCE     = 4;      // apps checked at the same time
+
+      var dot  = document.getElementById('status-dot');
+      var text = document.getElementById('status-text');
+      var running = false, lastCheck = 0;
+
+      function show(state, label, detail) {
+        dot.className = 'header-dot ' + state;
+        text.textContent = label;
+        dot.parentNode.title = detail || '';
+      }
+
+      // Marks one card, and tells the reactor.
+      function mark(card, up, ms) {
+        card.state = up ? 'up' : 'down';
+        card.ms = ms;
+        card.classList.toggle('down', !up);
+        var out = card.querySelector('.card-arrow');
+        if (out) out.textContent = up ? ms + ' ms' : 'No reply';
+        if (hub.onresult) hub.onresult(card);
+      }
+
+      // Resolves to the response, or null if there was no answer in time.
+      function request(url, method, redirect, mode) {
+        var ctrl = new AbortController();
+        var timer = setTimeout(function () { ctrl.abort(); }, TIMEOUT);
+        return fetch(url, { method: method, redirect: redirect, mode: mode || 'cors', cache: 'no-store', signal: ctrl.signal })
+          .then(function (res) {
+            if (method === 'GET') ctrl.abort();  // only the status matters, skip the body
+            return res;
+          })
+          .catch(function () { return null; })
+          .then(function (res) { clearTimeout(timer); return res; });
+      }
+
+      // A login page (401/403) still means the app is running.
+      function isUp(res) {
+        return !!res && (res.ok || res.status === 401 || res.status === 403);
+      }
+
+      async function appIsUp(url) {
+        var res = await request(url, 'HEAD', 'follow');
+        if (isUp(res)) return true;
+        // Some apps don't support HEAD, so ask again with GET.
+        if (res) return isUp(await request(url, 'GET', 'follow'));
+        // If this page is served from somewhere that GitHub won't share the status with, any answer at all still counts.
+        res = await request(url, 'GET', 'follow', 'no-cors');
+        return !!res && res.type === 'opaque';
+      }
+
+
+      async function check() {
+        if (running) return;
+        running = hub.checking = true;
+        try {
+          if (navigator.onLine === false) {
+            hub.offline = true;
+            hub.cards.forEach(function (card) { mark(card, false); });
+            show('offline', 'offline', 'This device has no internet connection');
+            return;
+          }
+          hub.offline = false;
+          var queue = hub.cards.slice();
+          var down = [];
+          async function worker() {
+            var card;
+            while ((card = queue.shift())) {
+              var began = performance.now();
+              var up = await appIsUp(card.href);
+              mark(card, up, Math.round(performance.now() - began));
+              if (!up) down.push(card.querySelector('.card-name').textContent);
+            }
+          }
+          await Promise.all(Array.from({ length: AT_ONCE }, worker));
+
+          if (down.length === hub.cards.length) { hub.offline = true; show('offline', 'offline', 'GitHub Pages is not responding'); }
+          else if (!down.length) show('', 'online', 'All apps are responding');
+          else show('partial', down.length === 1 ? down[0] + ' down' : down.length + ' apps down',
+                    'Not responding: ' + down.sort().join(', '));
+        } finally {
+          running = hub.checking = false;
+          lastCheck = hub.checkedAt = Date.now();
+        }
+      }
+
+      function checkIfDue() {
+        if (!document.hidden && Date.now() - lastCheck >= CHECK_EVERY) check();
+      }
+
+      check();
+      setInterval(checkIfDue, 5000);
+      document.addEventListener('visibilitychange', checkIfDue);
+      addEventListener('online', check);
+      addEventListener('offline', check);
+    })();
+  </script>
+
+  <!-- HOLOGRAM: dial, app rings, lines, readout, search and opening. The links work without it. -->
+  <script>
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      var TAU = Math.PI * 2, UP = -Math.PI / 2;
+      var RAIL = 2000, APEX = 88;   // phone rail: radius of its curve, and how far in from the left it bulges
+      var root = document.documentElement, main = document.querySelector('main'), core = $('core'), cards = hub.cards;
+      var calm = matchMedia('(prefers-reduced-motion: reduce)'), wideScreen = matchMedia('(min-width: 1180px)');
+      var holo = $('holo'), W = 0, H = 0, K = 1, wide = true, coreH = 1;
+      var target = null, firing = null, colour = {}, wasChecking = null;
+      var riders = Array.from(document.querySelectorAll('.card, .section-header'));  // everything that follows the curve
+      // Browsers that can tie an animation to scrolling keep the curve in step by themselves. For the rest, slide() does it.
+      var native = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()') && CSS.supports('animation-range: 0px 10px'));
+      var curve = document.head.appendChild(document.createElement('style'));
+
+      function clamp(x) { return Math.max(0, Math.min(1, x)); }
+      function ease(x) { return 1 - Math.pow(1 - clamp(x), 3); }
+
+      /* ── THE ARTIST: draws the dial, orb, rail and lines. It runs in a web worker where the browser allows it,
+            so scrolling never waits for it. It only knows what the page tells it through hear(). ── */
+      function artist(scope) {
+        var TAU = Math.PI * 2, UP = -Math.PI / 2, canvas = null, g = null, s = { apps: [], scroll: 0, mouse: [0, 0], target: -1, firing: -1, born: 0 }, colour = {};
+        var W = 0, H = 0, K = 1, spin = 0, life = 1, talking = 0, pointer = UP, pointerOn = 0, tilt = { x: 0, y: 0 }, voice = [], replied = [], last = 0, drawn = '', strip = false;
+        var frameLater = scope.requestAnimationFrame ? scope.requestAnimationFrame.bind(scope) : function (f) { return setTimeout(f, 16); };
+        function clamp(x) { return Math.max(0, Math.min(1, x)); }
+        function ease(x) { return 1 - Math.pow(1 - clamp(x), 3); }
+        function mix(a, b, p) { return a + (b - a) * p; }
+        function arc(x, y, r, a, b, width, style, alpha) {
+          if (r <= 0 || alpha <= .004) return;
+          g.beginPath(); g.arc(x, y, r, a, b); g.lineWidth = width; g.strokeStyle = style; g.globalAlpha = Math.min(1, alpha); g.stroke();
+        }
+
+        function hear(news) {
+          if (news.canvas) { canvas = news.canvas; g = canvas.getContext('2d'); }
+          if (news.replied !== undefined) replied[news.replied] = Date.now();
+          if (news.talk) talking = news.talk;
+          for (var k in news) if (k !== 'canvas') s[k] = news[k];
+          if (news.size) {
+            W = news.size[0]; H = news.size[1]; K = news.size[2]; colour = s.colour; drawn = ''; strip = false;
+            var w = Math.round(W * K), h = Math.round(H * K); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+          }
+          if (s.still && W) paint(0, 0, true);
+        }
+
+        /* the orb: points on a turning sphere, thinned out where the words are */
+        var points = Array.from({ length: 420 }, function (_, i) {
+          var y = 1 - (i + .5) / 420 * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r];
+        });
+        function orb(x, y, r, t, alpha) {
+          var sy = Math.sin(spin), cy = Math.cos(spin), sx = Math.sin(.42 + tilt.y * .35), cx = Math.cos(.42 + tilt.y * .35);
+          g.fillStyle = colour.line;
+          points.forEach(function (p, i) {
+            var wob = 1 + talking * .07 * Math.sin(t * 16 + p[1] * 9) + .012 * Math.sin(t * 1.3 + i), px = p[0] * cy + p[2] * sy, pz = p[2] * cy - p[0] * sy;
+            var py = p[1] * cx - pz * sx; pz = pz * cx + p[1] * sx;
+            var hole = clamp((Math.hypot(px, py) - (s.wide ? .5 : .66)) * 2.6 + .05), z = 1 / (1.35 - pz * .35), d = pz > .3 ? 1.7 : 1.1;
+            g.globalAlpha = alpha * (.2 + .7 * (pz + 1) / 2) * hole;
+            g.fillRect(x + px * r * wob * z - d / 2, y + py * r * wob * z - d / 2, d, d);
+          });
+          for (var i = 0; i < 4; i++) {  // thin hoops turning in depth
+            var squash = Math.abs(Math.cos(t * (.16 + i * .05) * (i % 2 ? -1 : 1) + i * 1.1));
+            g.save(); g.translate(x, y); g.rotate(i * .8 + t * .03); g.scale(Math.max(.02, squash), 1);
+            g.beginPath(); g.arc(0, 0, r * (1.02 + i * .035), 0, TAU); g.restore();
+            g.lineWidth = 1; g.strokeStyle = colour.line; g.globalAlpha = alpha * (.10 + .16 * squash); g.stroke();
+          }
+        }
+
+        function dial(t, dt, still) {
+          var born = still ? 9 : (Date.now() - s.born) / 1000, x = s.home[0], y = s.home[1] - s.scroll, r = s.r, fade = 1, roll = 0, i, a, now = new Date();
+          life += ((s.offline ? .12 : 1) - life) * (still ? 1 : .04);
+          spin += dt * (.22 + (s.target >= 0 ? .5 : 0) + talking * .8 + (s.checking ? .6 : 0));
+          if (!s.wide) {  // as the page scrolls, the dial grows and slides left until its edge is the rail the apps hang on
+            var e = morph(); r = s.r * Math.pow(s.rail / s.r, e); x = mix(W / 2 + s.r, s.apex, e) - r; y = mix(y, H / 2, e); fade = 1 - e; roll = -s.scroll / s.rail * e;
+          }
+          function part(depth, delay, draw) {  // each layer floats at its own depth and unwinds into place at start-up
+            var k = ease((born - delay) / .9); if (k > 0) draw(x + tilt.x * depth * s.r, y + tilt.y * depth * s.r, k);
+          }
+          if (fade > .02) {
+            part(.05, .1, function (x, y, k) { orb(x, y, r * .60 * (.4 + .6 * k), t, fade * k * life); });
+            part(.03, .25, function (x, y, k) {  // seconds
+              var sec = now.getSeconds() + (still ? 0 : now.getMilliseconds() / 1000);
+              for (i = 0; i < 120 * k; i++) { a = UP + i / 120 * TAU; arc(x, y, r * .73, a, a + .012, i % 10 ? 5 : 9, i / 2 <= sec ? colour.core : colour.line, fade * (i / 2 <= sec ? .3 + .6 * clamp(1 - (sec - i / 2) / 14) : .18)); }
+            });
+            part(-.02, .35, function (x, y, k) {  // see-through bands
+              a = t * .07;
+              arc(x, y, r * .80, a, a + 1.5 * k, r * .035, colour.ring, .20 * fade * life); arc(x, y, r * .80, a + 2.3, a + 2.3 + .5 * k, r * .035, colour.ring, .32 * fade * life); arc(x, y, r * .80, a + 3.5, a + 3.5 + 1.9 * k, r * .035, colour.ring, .13 * fade * life);
+              arc(x, y, r * .825, -a * 1.7, -a * 1.7 + 2.4 * k, 1, colour.line, .6 * fade); arc(x, y, r * .825, -a * 1.7 + 3.2, -a * 1.7 + 3.2 + 1.7 * k, 1, colour.line, .4 * fade);
+              arc(x, y, r * .66, a * 2.2, a * 2.2 + .9 * k, 1.5, colour.core, .7 * fade * life); arc(x, y, r * .66, a * 2.2 + Math.PI, a * 2.2 + Math.PI + .9 * k, 1.5, colour.core, .7 * fade * life);
+            });
+            part(0, .5, function (x, y, k) {  // response times: a spike for each app, in line with the app itself
+              var top = Math.max.apply(null, s.apps.map(function (c) { return c.state === 'up' ? c.ms : 0; }).concat(1));
+              arc(x, y, r * .87, 0, TAU * k, 1, colour.line, .35 * fade); g.lineWidth = 1.4;
+              s.apps.forEach(function (app, n) {
+                var on = n === s.target; voice[n] = (voice[n] || 0) + ((app.state === 'up' ? 1 : 0) - (voice[n] || 0)) * (still ? 1 : .08);
+                var at = s.wide ? Math.atan2(app.y - s.home[1], app.x - s.home[0]) : app.seat, tall = (.25 + .75 * (app.ms || 0) / top) * voice[n];
+                g.beginPath();
+                for (i = -4; i <= 4; i++) {
+                  var h = tall * Math.exp(-i * i / 5) * (still ? 1 : .85 + .15 * Math.sin(t * 6 + i * 2 + app.seat * 7)) * r * .12;
+                  a = at + i * .0145; g.moveTo(x + Math.cos(a) * r * .875, y + Math.sin(a) * r * .875); g.lineTo(x + Math.cos(a) * (r * .88 + h), y + Math.sin(a) * (r * .88 + h));
+                }
+                g.strokeStyle = app.state === 'down' ? colour.bad : on ? colour.core : colour.line; g.globalAlpha = fade * k * (on ? 1 : s.target >= 0 ? .3 : .65); g.stroke();
+              });
+            });
+            // scanning beam, only while the apps really are being checked
+            if (s.checking && !still) for (i = 0; i < 26; i++) { a = t * 2.6 - i * .022; g.beginPath(); g.moveTo(x + Math.cos(a) * r * .62, y + Math.sin(a) * r * .62); g.lineTo(x + Math.cos(a) * r * 1.02, y + Math.sin(a) * r * 1.02); g.lineWidth = 2; g.strokeStyle = colour.ring; g.globalAlpha = fade * .5 * (1 - i / 26); g.stroke(); }
+          }
+
+          part(0, 0, function (x, y, k) {  // edge of the dial: on a phone this is the part that becomes the rail
+            var big = r > 420, from = 0, to = TAU, step = TAU / 180, q, len, r1 = r + 4;
+            if (big) { to = Math.asin(Math.min(1, H * .62 / r)); from = -to; step = 14 / r; }
+            to = from + (to - from) * k; arc(x, y, r, from, to, 1, colour.line, .55);
+            if (big) { arc(x, y, r, from, to, 6, colour.ring, .14 * (1 - fade)); arc(x, y, r - 34, from, to, 1, colour.line, .16 * (1 - fade)); }
+            [0, 1].forEach(function (major) {  // small marks in one stroke, then the large ones
+              g.beginPath();
+              for (i = Math.ceil((from - roll) / step); i * step < to - roll; i++) {
+                if ((i % 10 === 0) !== !!major) continue;
+                q = i * step + roll; len = (major ? 11 : 5); if (big) len = -len - 6;
+                g.moveTo(x + Math.cos(q) * r1, y + Math.sin(q) * r1); g.lineTo(x + Math.cos(q) * (r1 + len), y + Math.sin(q) * (r1 + len));
+              }
+              g.lineWidth = 1; g.strokeStyle = colour.line; g.globalAlpha = major ? .6 : .25; g.stroke();
+            });
+          });
+
+          if (s.wide) {  // pointer on the rim, swinging round to the app you picked
+            var aim = s.apps[s.target], turn = (aim ? Math.atan2(aim.y - s.home[1], aim.x - s.home[0]) : pointer) - pointer; turn -= TAU * Math.round(turn / TAU);
+            pointer += turn * (still ? 1 : .2); pointerOn += ((aim ? 1 : 0) - pointerOn) * (still ? 1 : .15);
+            if (pointerOn > .02) {
+              [[12, .13], [6, .4]].forEach(function (w) { arc(x, y, r, pointer - .16, pointer + .16, w[0], colour.ring, pointerOn * w[1]); });
+              arc(x, y, r, pointer - .16, pointer + .16, 2, colour.core, pointerOn); arc(x, y, r * .945, pointer - .10, pointer + .10, r * .10, colour.ring, pointerOn * .22);
+            }
+          }
+        }
+
+        /* lines from the dial to every app, on wide screens */
+        function links(t, still) {
+          var born = still ? 9 : (Date.now() - s.born) / 1000, X = s.home[0], Y = s.home[1] - s.scroll;
+          s.apps.forEach(function (app, i) {
+            var k = ease((born - .5 - i * .035) / .5); if (!k) return;
+            var ay = app.y - s.scroll, a = Math.atan2(ay - Y, app.x - X), sx = X + Math.cos(a) * (s.r + 16), sy = Y + Math.sin(a) * (s.r + 16);
+            var side = app.x < X ? -1 : 1, ex = app.x - side * app.d * .72, bx = ex - side * Math.min(26, Math.abs(ex - sx) * .5);
+            var on = i === s.target || i === s.firing, l1 = Math.hypot(bx - sx, ay - sy), l2 = Math.abs(ex - bx), all = l1 + l2;
+            function at(p) { var d = p * all; return d < l1 ? [mix(sx, bx, d / l1), mix(sy, ay, d / l1)] : [mix(bx, ex, l2 ? (d - l1) / l2 : 1), ay]; }
+            var q = at(k); g.beginPath(); g.moveTo(sx, sy); if (k * all > l1) g.lineTo(bx, ay); g.lineTo(q[0], q[1]);
+            g.lineWidth = 1; g.strokeStyle = app.state === 'down' ? colour.bad : colour.line; g.globalAlpha = on ? .9 : s.target >= 0 ? .12 : .30; g.stroke();
+            if (on) { g.lineWidth = 5; g.strokeStyle = colour.ring; g.globalAlpha = .3; g.stroke(); }
+            g.globalAlpha = on ? 1 : .5; g.fillStyle = colour.line; g.fillRect(sx - 1.5, sy - 1.5, 3, 3);
+            if (still) return;
+            // light runs in when an app replies, and out to the app when it is picked or opened
+            var ago = (Date.now() - (replied[i] || 0)) / 830, p = i === s.firing ? clamp((Date.now() - s.firedAt) / 280) : on ? t * .9 % 1 : ago < 1 ? 1 - ago : -1;
+            if (p < 0) return;
+            q = at(p); g.globalAlpha = 1; g.fillStyle = colour.core; g.beginPath(); g.arc(q[0], q[1], 2.2, 0, TAU); g.fill();
+            g.globalAlpha = .3; g.fillStyle = colour.ring; g.beginPath(); g.arc(q[0], q[1], 6, 0, TAU); g.fill();
+          });
+        }
+
+        /* frame of the visor, on wide screens */
+        function visor() {
+          g.strokeStyle = colour.line; g.lineWidth = 1; g.globalAlpha = .28; g.beginPath();
+          [[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]].forEach(function (c) {
+            g.moveTo(c[0] + c[2] * 10, c[1] + c[3] * H * .26); g.lineTo(c[0] + c[2] * 10, c[1] + c[3] * 46); g.quadraticCurveTo(c[0] + c[2] * 10, c[1] + c[3] * 10, c[0] + c[2] * 46, c[1] + c[3] * 10); g.lineTo(c[0] + c[2] * W * .16, c[1] + c[3] * 10);
+            for (var i = 0; i < 9; i++) { g.moveTo(c[0] + c[2] * 14, c[1] + c[3] * (H * .26 - i * 9)); g.lineTo(c[0] + c[2] * (i % 4 ? 18 : 24), c[1] + c[3] * (H * .26 - i * 9)); }
+          });
+          g.stroke();
+        }
+
+        function morph() { var p = clamp((s.scroll - 10) / (s.coreH * .95)); return p * p * (3 - 2 * p); }
+        function paint(t, dt, still) {
+          // Once the dial has become the rail, only a narrow strip changes, and only while scrolling.
+          var rail = !s.wide && morph() >= 1, key = rail ? 'rail' + s.scroll + (Date.now() - s.born < 1500 ? t : '') : '';
+          if (rail && key === drawn && !still) return; drawn = key;
+          g.setTransform(K, 0, 0, K, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, rail && strip ? 130 : W, H); strip = rail; talking *= .975;
+          tilt.x += (s.mouse[0] - tilt.x) * .06; tilt.y += (s.mouse[1] - tilt.y) * .06;
+          dial(t, dt, still); if (s.wide) { links(t, still); visor(); }
+        }
+        function frame() {
+          frameLater(frame); if (!W || s.still || s.hidden) return;
+          var now = Date.now(); paint((now % 1e7) / 1000, Math.min(.05, (now - last) / 1000), false); last = now;
+        }
+        frameLater(frame);
+        return hear;
+      }
+
+      var tell = (function () {
+        var known = {}, hear = null;
+        function onPage() { hear = artist(window); hear(Object.assign({ canvas: holo }, known)); }  // no worker drawing here, so draw on the page
+        try {
+          var worker = new Worker(URL.createObjectURL(new Blob(['var hear = (' + artist + ')(self); onmessage = function (e) { hear(e.data); };'], { type: 'text/javascript' })));
+          var off = holo.transferControlToOffscreen(); worker.postMessage({ canvas: off }, [off]);
+          hear = function (news) { worker.postMessage(news); };
+          worker.onerror = function () { worker.terminate(); var fresh = holo.cloneNode(); holo.replaceWith(fresh); holo = fresh; onPage(); };
+        } catch (e) { onPage(); }
+        return function (news) { Object.assign(known, news); hear(news); };
+      })();
+      function talk(level) { tell({ talk: level }); }
+
+      /* ── sections and apps ── */
+      document.querySelectorAll('.section').forEach(function (s, n) {
+        s.querySelector('.section-count').textContent = s.querySelectorAll('.card').length;  // never needs typing by hand
+        s.querySelectorAll('.card').forEach(function (card) { card.arcs = 2 + n % 4; });      // each section's rings are broken differently
+      });
+      cards.forEach(function (card, i) {
+        var icon = card.querySelector('.card-icon'), ring = document.createElement('canvas'), outer = document.createElement('canvas');
+        if (!icon.firstElementChild) icon.innerHTML = '<b>' + icon.innerHTML + '</b>';  // plain text or emoji
+        icon.prepend(ring, outer); card.classList.add('drawn', 'waiting');
+        card.node = { icon: icon, ring: ring, outer: outer, lit: 0, heat: 0, flare: 0, x: 0, y: 0, d: 0 };
+        // The rings are drawn once and then turned by the browser, which costs nothing while scrolling.
+        if (ring.animate && !calm.matches) {
+          card.node.turn = ring.animate([{ transform: 'rotate(' + i * 57 + 'deg)' }, { transform: 'rotate(' + (i * 57 + 360) + 'deg)' }], { duration: 18000, iterations: Infinity });
+          card.node.back = outer.animate([{ transform: 'rotate(360deg)' }, { transform: 'rotate(0deg)' }], { duration: 25000, iterations: Infinity });
+        }
+        card.seat = UP + (i + .5) / cards.length * TAU;  // its place on the dial, on a phone
+      });
+      riders.forEach(function (el, i) { el.style.setProperty('--i', i % 14); });
+      $('total').textContent = cards.length + ' apps';
+
+      hub.onresult = function (card) {
+        card.classList.remove('waiting'); card.classList.toggle('up', card.state === 'up');
+        card.node.flare = 1; tell({ apps: apps(), replied: cards.indexOf(card) }); stir(card);
+        if (card === target) say();
+      };
+
+      function apps() { return cards.map(function (c) { return { x: c.node.x, y: c.node.y, d: c.node.d, seat: c.seat, state: c.state, ms: c.ms }; }); }
+      function pace(card) {  // how fast a card's rings turn
+        var n = card.node, rate = card === firing ? 24 : card === target ? 7 : card.state ? 1 : 12;
+        if (n.turn && n.rate !== rate) { n.rate = rate; n.turn.updatePlaybackRate(rate); n.back.updatePlaybackRate(Math.min(rate, 10)); }
+      }
+
+      /* ── layout: bend the apps around the dial. Runs when the size changes, never while scrolling ── */
+      function railX(y) { return APEX - RAIL + Math.sqrt(RAIL * RAIL - Math.pow(y - H / 2, 2)); }
+      function measure() {
+        wide = wideScreen.matches; W = holo.clientWidth; H = holo.clientHeight; K = Math.min(devicePixelRatio || 1, 2);
+        var auto = native && !wide && !calm.matches, r;
+        root.classList.remove('native');
+        riders.forEach(function (el) { el.style.transform = el.style.maxWidth = ''; });
+        var box = main.getBoundingClientRect(), top = scrollY;
+        r = wide ? Math.min(box.height * .41, W * .195) : Math.min(W * .43, 200); root.style.setProperty('--r', r + 'px');
+        riders.forEach(function (el) { var b = el.getBoundingClientRect(); el.midY = b.top + b.height / 2 + top; });
+        if (wide) {
+          var midY = box.top + box.height / 2 + top, a = r * 1.2 + 24, b2 = box.height * .60;
+          riders.forEach(function (el) {
+            var out = a * Math.sqrt(Math.max(.1, 1 - Math.pow((el.midY - midY) / b2, 2)));
+            if (el.classList.contains('section-header')) out += 26;
+            if (el.node) el.style.maxWidth = W / 2 - out - 20 + 'px';
+            el.style.transform = 'translateX(' + (el.closest('.left') ? -out : out) + 'px)';
+          });
+        }
+        cards.forEach(function (card) {
+          var n = card.node, b = n.icon.getBoundingClientRect(), size = Math.round(b.width * 1.6 * K);
+          n.x = b.left + b.width / 2; n.y = b.top + b.height / 2 + top; n.d = b.width;
+          if (n.ring.width !== size && size) { n.ring.width = n.ring.height = n.outer.width = n.outer.height = size; drawNode(card); }
+        });
+        var c = core.getBoundingClientRect(); coreH = c.height || 1;
+        if (auto) {
+          for (var i = 0, steps = ''; i <= 24; i++) steps += (i / 24 * 100).toFixed(3) + '%{transform:translateX(' + (railX(H + 80 - (H + 160) * i / 24) - APEX).toFixed(2) + 'px)}';
+          curve.textContent = '@keyframes ride{' + steps + '}';
+          riders.forEach(function (el) { el.style.setProperty('--from', el.midY - H - 80 + 'px'); el.style.setProperty('--to', el.midY + 80 + 'px'); });
+          core.style.setProperty('--from', '10px'); core.style.setProperty('--to', 10 + coreH * .43 + 'px'); core.style.opacity = '';
+          root.classList.add('native');
+        } else if (wide) core.style.opacity = '';
+        tell({ size: [W, H, K], colour: colour, wide: wide, still: calm.matches, r: r, rail: RAIL, apex: APEX, coreH: coreH, scroll: top, apps: apps(),
+               home: wide ? [W / 2, box.top + box.height / 2 + top] : [W / 2, c.top + c.height / 2 + top] });
+        slide();
+      }
+      function slide() {  // for browsers that can't tie the curve to scrolling
+        if (wide || root.classList.contains('native')) return;
+        var top = scrollY; core.style.opacity = clamp(1 - (top - 10) / (coreH * .43));
+        riders.forEach(function (el) { var y = el.midY - top; if (y > -80 && y < H + 80) el.style.transform = 'translate3d(' + (railX(y) - APEX).toFixed(1) + 'px,0,0)'; });
+      }
+
+      /* ── one app's rings. Drawn only while something about them is changing ── */
+      function arc(c, m, r, a, b, width, style, alpha) {
+        if (alpha <= .004) return;
+        c.beginPath(); c.arc(m, m, r, a, b); c.lineWidth = width; c.strokeStyle = style; c.globalAlpha = Math.min(1, alpha); c.stroke();
+      }
+      function drawNode(card) {
+        var n = card.node, s = n.ring.width, still = calm.matches; if (!s) return false;
+        var c = n.ring.getContext('2d'), o = n.outer.getContext('2d'), m = s / 2, R = s / 3.2, u = s / 93, i, a;
+        var up = card.state === 'up', lit = up && !(firing && firing !== card) ? 1 : 0, heat = card === target || card === firing ? 1 : 0;
+        n.lit += (lit - n.lit) * (still ? 1 : .09); n.heat += (heat - n.heat) * (still ? 1 : .16); n.flare = still ? 0 : n.flare * .94;
+        c.clearRect(0, 0, s, s); o.clearRect(0, 0, s, s);
+        c.globalAlpha = .82; c.fillStyle = colour.ground; c.beginPath(); c.arc(m, m, R * .98, 0, TAU); c.fill();  // the dark centre
+        arc(c, m, R * .98, 0, TAU, u, colour.line, .22);
+        if (card.state === 'down') for (i = 0; i < 5; i++) arc(c, m, R * .98, i / 5 * TAU, i / 5 * TAU + .7, 1.6 * u, colour.bad, .9);
+        else if (!up) arc(c, m, R * .98, 0, 1, 1.5 * u, colour.line, .9);
+        if (n.lit > .02) {  // the bright ring draws itself closed when the app replies, leaving a small gap
+          a = (TAU - .55 + n.heat * .55) * ease(n.lit); var glow = .8 + n.heat * .2;
+          arc(c, m, R * .98, 0, a, 10.2 * u, colour.ring, glow * .13); arc(c, m, R * .98, 0, a, 5.1 * u, colour.ring, glow * .4); arc(c, m, R * .98, 0, a, 1.7 * u, colour.core, glow);
+        }
+        if (n.flare > .03) arc(c, m, R * (1 + (1 - n.flare) * .55), 0, TAU, 1.4 * u, card.state === 'down' ? colour.bad : colour.core, n.flare * .8);
+        for (i = 0; i < card.arcs; i++) { a = i / card.arcs * TAU; arc(o, m, R * (1.19 + n.heat * .10), a, a + TAU / card.arcs * .55, 1.1 * u, colour.line, .18 + n.lit * .35 + n.heat * .4); }
+        if (n.heat > .02) {
+          for (i = 0; i < 36; i++) arc(o, m, R * 1.42, i / 36 * TAU, i / 36 * TAU + .025, 5 * u, colour.line, n.heat * .7);
+          arc(o, m, R * .80, 0, 1.3, u, colour.line, n.heat * .8); arc(o, m, R * .80, Math.PI, Math.PI + 1.3, u, colour.line, n.heat * .8);
+        }
+        return Math.abs(lit - n.lit) > .004 || Math.abs(heat - n.heat) > .004 || n.flare > .03;  // still changing?
+      }
+      var awake = false;
+      function wake() {
+        if (awake) return; awake = true;
+        requestAnimationFrame(function step() {
+          var busy = false; cards.forEach(function (card) { if (card.busy !== false) { card.busy = drawNode(card); busy = busy || card.busy; } });
+          if (busy) requestAnimationFrame(step); else awake = false;
+        });
+      }
+      function stir(card) { if (card) { card.busy = true; pace(card); wake(); } }
+
+      /* ── what the assistant says ── */
+      var typing = 0, spoken = '';
+      function put(id, text) { if ($(id).textContent !== text) $(id).textContent = text; }
+      function text(card, part) { return card.querySelector('.card-' + part).textContent; }
+      function line(words) {
+        if (words === spoken) return; spoken = words; clearInterval(typing);
+        if (calm.matches) { put('a-say', words); return; }
+        var n = 0; talk(1);
+        typing = setInterval(function () { n += Math.max(1, words.length / 14); put('a-say', words.slice(0, n)); if (n >= words.length) clearInterval(typing); }, 26);
+      }
+      function report() {
+        var down = cards.filter(function (c) { return c.state === 'down'; }), h = new Date().getHours();
+        if (hub.offline) return navigator.onLine === false ? 'No internet connection.' : 'GitHub Pages is not responding.';
+        if (!hub.checkedAt) return 'Checking ' + cards.length + ' apps.';
+        if (down.length === 1) return text(down[0], 'name') + ' is not responding.';
+        if (down.length) return down.length + ' apps are not responding.';
+        return (h < 5 || h >= 18 ? 'Good evening' : h < 12 ? 'Good morning' : 'Good afternoon') + '. All ' + cards.length + ' apps online.';
+      }
+      function rank(card) {
+        var up = cards.filter(function (c) { return c.state === 'up'; }), n = up.filter(function (c) { return c.ms < card.ms; }).length + 1;
+        var end = n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th';
+        return card.state !== 'up' ? 'None' : (n === 1 ? 'Fastest' : n + end + ' fastest');
+      }
+      function say() {
+        var d = new Date();
+        put('a-time', d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        put('a-date', d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }));
+        if (target && wide) {
+          line(text(target, 'name'));
+          put('a-info', text(target, 'desc') + (target.state === 'up' ? '. Replied in ' + target.ms + ' ms, ' + rank(target).toLowerCase() + '.' : target.state === 'down' ? '. No reply.' : ''));
+        } else if (query.value.trim() && !query.best) {
+          line('No match.'); put('a-info', 'Try another name');
+        } else {
+          line(report()); put('a-info', hub.checkedAt ? 'Checked ' + Math.round((Date.now() - hub.checkedAt) / 1000) + ' s ago' : '');
+        }
+      }
+
+      function aimAt(card) {
+        if (card === target || firing) return;
+        if (target) target.classList.remove('hot');
+        if (card) { card.classList.add('hot'); }
+        var before = target; target = card; tell({ target: cards.indexOf(card) }); stir(before); stir(card); say();
+      }
+
+      /* ── picking and opening ── */
+      var panel = $('readout'), timer = 0;
+      cards.forEach(function (card) {
+        card.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch') aimAt(card); });
+        card.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch' && !panel.classList.contains('on')) aimAt(null); });
+        card.addEventListener('focus', function () { if (wide || card.matches(':focus-visible')) aimAt(card); });
+        card.addEventListener('blur', function () { if (!panel.classList.contains('on')) aimAt(null); });
+        card.addEventListener('click', function (e) {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;  // new tab, new window: leave alone
+          e.preventDefault();
+          if (wide || !e.detail || calm.matches || panel.card === card) launch(card);  // e.detail is 0 for the keyboard
+          else swingOut(card);
+        });
+      });
+
+      // Phone: show the app's details, then open it. An app that is down waits to be asked.
+      function swingOut(card) {
+        swingIn(); aimAt(card); main.classList.add('picking'); panel.card = card;
+        put('r-name', text(card, 'name')); put('r-desc', text(card, 'desc')); put('r-path', card.getAttribute('href').replace(/^https?:\/\/[^/]+/, ''));
+        put('r-ms', card.state === 'up' ? card.ms + ' ms' : card.state === 'down' ? 'No reply' : 'Checking'); put('r-rank', rank(card));
+        put('r-label', card.state === 'down' ? 'Open anyway' : 'Opening');
+        var b = card.node.icon.getBoundingClientRect(), tall = panel.offsetHeight, above = b.bottom + 24 + tall > innerHeight;
+        panel.classList.toggle('above', above); panel.style.setProperty('--nx', b.left + b.width / 2 - panel.offsetLeft + 16 + 'px');
+        panel.style.top = (above ? b.top - 20 - tall : b.bottom + 20) + 'px';
+        panel.getBoundingClientRect(); panel.classList.add('on');
+        if (card.state !== 'down') { panel.classList.add('timed'); timer = setTimeout(function () { launch(card); }, 1400); }
+      }
+      function swingIn() {
+        clearTimeout(timer); panel.classList.remove('on', 'timed'); panel.card = null; main.classList.remove('picking'); if (!firing) aimAt(null);
+      }
+      $('r-cancel').onclick = swingIn;
+      $('r-open').onclick = function () { launch(panel.card); };
+      addEventListener('pointerdown', function (e) { if (panel.card && !e.target.closest('#readout, .hot')) swingIn(); });
+
+      function launch(card) {
+        if (firing || !card) return;
+        clearTimeout(timer); aimAt(card); firing = card; tell({ firing: cards.indexOf(card), firedAt: Date.now(), talk: 1 }); cards.forEach(stir);
+        $('iris').classList.add('go');
+        setTimeout(function () {
+          location.href = card.href;
+        }, calm.matches ? 0 : 520);
+      }
+      function settle() { firing = null; tell({ firing: -1, born: Date.now() - 400 }); $('iris').classList.remove('go'); swingIn(); cards.forEach(stir); }
+      addEventListener('pageshow', function (e) { if (e.persisted) settle(); });  // coming back with the Back button
+
+      /* ── type anywhere to find an app, Enter to open it ── */
+      var query = $('query');
+      query.oninput = function () {
+        var q = query.value.trim().toLowerCase();
+        function starts(c) { return +text(c, 'name').toLowerCase().startsWith(q); }
+        var hits = cards.filter(function (c) { return (text(c, 'body') + c.getAttribute('href')).toLowerCase().includes(q); })
+          .sort(function (a, b) { return starts(b) - starts(a); });  // names that start with what was typed come first
+        cards.forEach(function (c) { c.classList.toggle('miss', !!q && !hits.includes(c)); });
+        query.best = q ? hits[0] || null : null;
+        $('found').textContent = !q ? '' : hits.length ? hits.length + ' found, Enter opens ' + text(query.best, 'name') : 'No app matches';
+        if (!wide) measure();
+        aimAt(query.best); say();
+      };
+      $('find').onsubmit = function (e) { e.preventDefault(); if (query.best) launch(query.best); };
+      addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { swingIn(); query.value = ''; query.oninput(); query.blur(); return; }
+        if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || document.activeElement === query) return;
+        if (e.key === '/') { e.preventDefault(); query.focus(); }
+        else if (e.key.length === 1 && e.key !== ' ') query.focus();
+      });
+
+      /* ── keeping up: nothing here runs unless something happens ── */
+      var asked = false, sent = '';
+      addEventListener('scroll', function () {
+        if (panel.card && !firing) swingIn();
+        if (!asked) { asked = true; requestAnimationFrame(function () { asked = false; tell({ scroll: Math.max(0, scrollY) }); slide(); }); }
+      }, { passive: true });
+      addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') tell({ mouse: [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1] }); });
+      function status() { var now = [hub.checking, hub.offline, document.hidden].join(); if (now !== sent) { sent = now; tell({ checking: hub.checking, offline: hub.offline, hidden: document.hidden }); } }
+      document.addEventListener('visibilitychange', status);
+      setInterval(status, 150);
+      setInterval(function () { if (document.hidden) return; say(); if (calm.matches) tell({}); }, 1000);
+
+      var css = getComputedStyle(root);
+      ['line', 'core', 'ring', 'ink', 'dim', 'ground', 'bad'].forEach(function (n) { colour[n] = css.getPropertyValue('--' + n).trim(); });
+      tell({ born: Date.now() }); cards.forEach(pace); say(); measure(); wake();
+      new ResizeObserver(measure).observe(main);
+      if (document.fonts) document.fonts.ready.then(measure);
+      calm.addEventListener('change', measure);
+    })();
+  </script>
 
 </body>
 </html>
